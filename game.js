@@ -234,6 +234,13 @@ const state = {
     vx: 0,
     vy: 0,
     onGround: false,
+    coyoteTimer: 0,
+    jumpBufferTimer: 0,
+  },
+  timingFeedback: {
+    text: "",
+    color: "#5eead4",
+    timer: 0,
   },
 };
 
@@ -249,7 +256,10 @@ function loadLevel(index) {
   state.player.vx = 0;
   state.player.vy = 0;
   state.player.onGround = false;
+  state.player.coyoteTimer = 0;
+  state.player.jumpBufferTimer = 0;
   state.beatTimer = 0;
+  state.timingFeedback.timer = 0;
 
   hudLevel.textContent = `${index + 1} / ${LEVELS.length}`;
   hudBpm.textContent = String(lvl.bpm);
@@ -275,22 +285,43 @@ function aabb(a, b) {
   );
 }
 
-function handleJump() {
-  if (!state.player.onGround || state.paused) return;
+function isEarlyLevel() {
+  return state.levelIndex < 3;
+}
+
+function executeJump() {
   state.player.vy = PHYSICS.jumpVelocity;
   state.player.onGround = false;
+  state.player.coyoteTimer = 0;
+  state.player.jumpBufferTimer = 0;
 
   const beatInterval = 60 / LEVELS[state.levelIndex].bpm;
   const distToBeat = Math.min(state.beatTimer, beatInterval - state.beatTimer);
-  if (distToBeat <= 0.14) {
+  const beatWindow = isEarlyLevel() ? 0.2 : 0.14;
+
+  if (distToBeat <= beatWindow) {
     state.combo += 1;
     state.score += 50 * state.combo;
+    state.timingFeedback = { text: "PERFECT", color: "#5eead4", timer: 0.55 };
   } else {
     state.combo = 0;
     state.score += 10;
+    if (isEarlyLevel()) {
+      state.timingFeedback = { text: "GOOD", color: "#93c5fd", timer: 0.4 };
+    }
   }
   hudScore.textContent = String(state.score);
   hudCombo.textContent = `${state.combo}x`;
+}
+
+function handleJump() {
+  if (state.paused) return;
+  const canJump = state.player.onGround || (isEarlyLevel() && state.player.coyoteTimer > 0);
+  if (canJump) {
+    executeJump();
+  } else if (isEarlyLevel()) {
+    state.player.jumpBufferTimer = 0.12;
+  }
 }
 
 window.addEventListener("keydown", (e) => {
@@ -325,8 +356,19 @@ function update(dt) {
     setTimeout(() => beatIndicator.classList.remove("pulse"), 90);
   }
   state.beatPulse = Math.max(0, state.beatPulse - dt * 3.5);
+  if (state.timingFeedback.timer > 0) {
+    state.timingFeedback.timer = Math.max(0, state.timingFeedback.timer - dt);
+  }
 
   const p = state.player;
+  if (p.onGround) {
+    p.coyoteTimer = isEarlyLevel() ? 0.12 : 0;
+  } else {
+    p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+  }
+  if (p.jumpBufferTimer > 0) {
+    p.jumpBufferTimer = Math.max(0, p.jumpBufferTimer - dt);
+  }
   const moveLeft = keys.has("a") || keys.has("arrowleft");
   const moveRight = keys.has("d") || keys.has("arrowright");
 
@@ -348,6 +390,9 @@ function update(dt) {
         p.y = plat.y - p.h;
         p.vy = 0;
         p.onGround = true;
+        if (isEarlyLevel() && p.jumpBufferTimer > 0) {
+          executeJump();
+        }
       }
     }
   }
@@ -466,6 +511,16 @@ function draw() {
   ctx.fillStyle = "#e0f2fe";
   ctx.fillRect(p.x + 6, p.y + 8, 6, 6);
   ctx.fillRect(p.x + 16, p.y + 8, 6, 6);
+
+  if (state.timingFeedback.timer > 0) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, state.timingFeedback.timer * 2);
+    ctx.fillStyle = state.timingFeedback.color;
+    ctx.font = "bold 14px Segoe UI, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(state.timingFeedback.text, p.x + p.w / 2, p.y - 10);
+    ctx.restore();
+  }
 }
 
 let lastTime = performance.now();
