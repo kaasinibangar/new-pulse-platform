@@ -19,6 +19,10 @@ document.getElementById("btn-restart").addEventListener("click", () => loadLevel
 const PHYSICS = {
   gravity: 1650,
   moveSpeed: 310,
+  groundAccel: 2400,
+  groundDecel: 2600,
+  airAccel: 1700,
+  airDecel: 900,
   jumpVelocity: -620,
   maxFallSpeed: 900,
 };
@@ -372,14 +376,35 @@ function update(dt) {
   const moveLeft = keys.has("a") || keys.has("arrowleft");
   const moveRight = keys.has("d") || keys.has("arrowright");
 
-  p.vx = 0;
-  if (moveLeft) p.vx -= PHYSICS.moveSpeed;
-  if (moveRight) p.vx += PHYSICS.moveSpeed;
+  const targetVx = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
+  const desiredVx = targetVx * PHYSICS.moveSpeed;
+  const accel = p.onGround ? PHYSICS.groundAccel : PHYSICS.airAccel;
+  const decel = p.onGround ? PHYSICS.groundDecel : PHYSICS.airDecel;
+
+  if (targetVx !== 0) {
+    if (p.vx < desiredVx) {
+      p.vx = Math.min(desiredVx, p.vx + accel * dt);
+    } else if (p.vx > desiredVx) {
+      p.vx = Math.max(desiredVx, p.vx - accel * dt);
+    }
+  } else {
+    if (p.vx > 0) {
+      p.vx = Math.max(0, p.vx - decel * dt);
+    } else if (p.vx < 0) {
+      p.vx = Math.min(0, p.vx + decel * dt);
+    }
+  }
 
   p.vy = Math.min(PHYSICS.maxFallSpeed, p.vy + PHYSICS.gravity * dt);
 
   p.x += p.vx * dt;
-  p.x = Math.max(0, Math.min(canvas.width - p.w, p.x));
+  if (p.x < 0) {
+    p.x = 0;
+    p.vx = 0;
+  } else if (p.x > canvas.width - p.w) {
+    p.x = canvas.width - p.w;
+    p.vx = 0;
+  }
 
   p.y += p.vy * dt;
   p.onGround = false;
