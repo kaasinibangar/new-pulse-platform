@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulse Platform</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud">
+      <div class="hud-group">
+        <span class="label">LEVEL</span>
+        <span id="hud-level" class="value">1 / 10</span>
+      </div>
+      <div class="hud-group">
+        <span class="label">BPM</span>
+        <span id="hud-bpm" class="value">90</span>
+      </div>
+      <div class="hud-group">
+        <span class="label">SCORE</span>
+        <span id="hud-score" class="value">0</span>
+      </div>
+      <div class="hud-group">
+        <span class="label">COMBO</span>
+        <span id="hud-combo" class="value">0x</span>
+      </div>
+      <div class="hud-controls">
+        <button id="btn-prev" title="Previous Level">Prev</button>
+        <button id="btn-restart" title="Restart Level">Restart</button>
+        <button id="btn-next" title="Next Level">Next</button>
+      </div>
+    </header>
+
+    <main class="canvas-wrap">
+      <canvas id="game-canvas" width="960" height="540"></canvas>
+      <div id="beat-indicator" class="beat-indicator"></div>
+      <div id="overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <h2 id="overlay-title">Level Complete!</h2>
+          <p id="overlay-subtitle">Score: 0</p>
+          <button id="overlay-btn">Continue</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="controls-bar">
+      <span>Move: <strong>A / D</strong> or <strong>Left / Right</strong></span>
+      <span>Jump: <strong>W / Space / Up</strong></span>
+      <span>Restart: <strong>R</strong></span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
