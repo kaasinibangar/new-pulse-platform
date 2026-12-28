@@ -15,7 +15,11 @@
       </div>
       <div class="hud-group">
         <span class="label">BPM</span>
-        <span id="hud-bpm" class="value">90</span>
+        <div class="bpm-controls">
+          <button id="btn-bpm-down" class="btn-mini" title="Decrease BPM">-</button>
+          <span id="hud-bpm" class="value">90</span>
+          <button id="btn-bpm-up" class="btn-mini" title="Increase BPM">+</button>
+        </div>
       </div>
       <div class="hud-group">
         <span class="label">SCORE</span>
@@ -34,6 +38,7 @@
 
     <main class="canvas-wrap">
       <canvas id="game-canvas" width="960" height="540"></canvas>
+      <div class="beat-bar"><div id="beat-bar-fill" class="beat-bar-fill"></div></div>
       <div id="beat-indicator" class="beat-indicator"></div>
       <div id="overlay" class="overlay hidden">
         <div class="overlay-card">

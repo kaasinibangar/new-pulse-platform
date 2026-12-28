@@ -6,6 +6,7 @@ const hudBpm = document.getElementById("hud-bpm");
 const hudScore = document.getElementById("hud-score");
 const hudCombo = document.getElementById("hud-combo");
 const beatIndicator = document.getElementById("beat-indicator");
+const beatBarFill = document.getElementById("beat-bar-fill");
 
 const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlay-title");
@@ -15,6 +16,8 @@ const overlayBtn = document.getElementById("overlay-btn");
 document.getElementById("btn-prev").addEventListener("click", () => loadLevel(Math.max(0, state.levelIndex - 1)));
 document.getElementById("btn-next").addEventListener("click", () => loadLevel(Math.min(LEVELS.length - 1, state.levelIndex + 1)));
 document.getElementById("btn-restart").addEventListener("click", () => loadLevel(state.levelIndex));
+document.getElementById("btn-bpm-down").addEventListener("click", () => beatController.setBpm(beatController.bpm - 5));
+document.getElementById("btn-bpm-up").addEventListener("click", () => beatController.setBpm(beatController.bpm + 5));
 
 const PHYSICS = {
   gravity: 1650,
@@ -248,6 +251,42 @@ const state = {
   },
 };
 
+const beatController = {
+  bpm: 88,
+  timer: 0,
+  pulse: 0,
+  setBpm(newBpm) {
+    this.bpm = Math.max(60, Math.min(180, newBpm));
+    hudBpm.textContent = String(this.bpm);
+  },
+  reset(bpm) {
+    this.timer = 0;
+    this.pulse = 0;
+    this.setBpm(bpm);
+    beatBarFill.style.width = "0%";
+  },
+  getInterval() {
+    return 60 / this.bpm;
+  },
+  distanceToBeat() {
+    const interval = this.getInterval();
+    return Math.min(this.timer, interval - this.timer);
+  },
+  update(dt) {
+    const interval = this.getInterval();
+    this.timer += dt;
+    if (this.timer >= interval) {
+      this.timer -= interval;
+      this.pulse = 1;
+      beatIndicator.classList.add("pulse");
+      setTimeout(() => beatIndicator.classList.remove("pulse"), 90);
+    }
+    this.pulse = Math.max(0, this.pulse - dt * 3.5);
+    const progress = Math.min(100, (this.timer / interval) * 100);
+    beatBarFill.style.width = `${progress.toFixed(1)}%`;
+  },
+};
+
 function loadLevel(index) {
   state.levelIndex = index;
   state.paused = false;
@@ -262,11 +301,10 @@ function loadLevel(index) {
   state.player.onGround = false;
   state.player.coyoteTimer = 0;
   state.player.jumpBufferTimer = 0;
-  state.beatTimer = 0;
   state.timingFeedback.timer = 0;
+  beatController.reset(lvl.bpm);
 
   hudLevel.textContent = `${index + 1} / ${LEVELS.length}`;
-  hudBpm.textContent = String(lvl.bpm);
   hudScore.textContent = String(state.score);
   hudCombo.textContent = `${state.combo}x`;
 }
@@ -299,8 +337,7 @@ function executeJump() {
   state.player.coyoteTimer = 0;
   state.player.jumpBufferTimer = 0;
 
-  const beatInterval = 60 / LEVELS[state.levelIndex].bpm;
-  const distToBeat = Math.min(state.beatTimer, beatInterval - state.beatTimer);
+  const distToBeat = beatController.distanceToBeat();
   const beatWindow = isEarlyLevel() ? 0.2 : 0.14;
 
   if (distToBeat <= beatWindow) {
@@ -350,16 +387,8 @@ function update(dt) {
 
   const lvl = LEVELS[state.levelIndex];
   state.elapsed += dt;
-
-  const beatInterval = 60 / lvl.bpm;
-  state.beatTimer += dt;
-  if (state.beatTimer >= beatInterval) {
-    state.beatTimer -= beatInterval;
-    state.beatPulse = 1;
-    beatIndicator.classList.add("pulse");
-    setTimeout(() => beatIndicator.classList.remove("pulse"), 90);
-  }
-  state.beatPulse = Math.max(0, state.beatPulse - dt * 3.5);
+  beatController.update(dt);
+  state.beatPulse = beatController.pulse;
   if (state.timingFeedback.timer > 0) {
     state.timingFeedback.timer = Math.max(0, state.timingFeedback.timer - dt);
   }

@@ -54,6 +54,35 @@ body {
   gap: 8px;
 }
 
+.bpm-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-mini {
+  padding: 2px 8px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.beat-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: rgba(94, 234, 212, 0.14);
+  pointer-events: none;
+}
+
+.beat-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: #5eead4;
+  box-shadow: 0 0 10px #5eead4;
+}
+
 button {
   background: #1c2547;
   color: #e6ecff;
